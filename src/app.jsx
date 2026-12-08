@@ -82,6 +82,7 @@ const Helix = () => (
 const App = () => {
   const [phase, setPhase] = useState('intro');
   const [targetSeq, setTargetSeq] = useState('');
+  const [raw, setRaw] = useState('');
   const [cycle, setCycle] = useState(1);
   const [step, setStep] = useState('heat');
   const [timer, setTimer] = useState(null);
@@ -128,12 +129,19 @@ const App = () => {
     });
   };
 
+  // 한글 자판 상태에서도 입력되도록 ㅁ→A, ㅅ→T, ㅎ→G, ㅊ→C 로 바꾼다.
+  // 한글 IME는 글자를 '조합 중' 상태로 쥐고 있어서, 조합 도중에 입력값을 바꿔 버리면
+  // 다음 키가 앞 글자를 덮어쓴다. 그래서 조합 중에는 화면 값을 건드리지 않고(raw),
+  // 조합이 끝났을 때 영문으로 바꾼다. 서열(targetSeq)은 항상 변환된 값을 쓴다.
+  const KO = { 'ㅁ': 'A', 'ㅅ': 'T', 'ㅎ': 'G', 'ㅊ': 'C' };
+  const normSeq = (v) => v.replace(/[ㅁㅅㅎㅊ]/g, (c) => KO[c]).replace(/[^ATGCatgc]/g, '').toUpperCase().slice(0, 8);
+  const setSeq = (v) => { setTargetSeq(v); setRaw(v); };
   const handleInputChange = (e) => {
-    // 한글 자판 상태에서도 입력되도록 ㅁ→A, ㅅ→T, ㅎ→G, ㅊ→C 로 바꾼다
-    const KO = { 'ㅁ': 'A', 'ㅅ': 'T', 'ㅎ': 'G', 'ㅊ': 'C' };
-    const v = e.target.value.replace(/[ㅁㅅㅎㅊ]/g, (c) => KO[c]);
-    setTargetSeq(v.replace(/[^ATGCatgc]/g, '').toUpperCase().slice(0, 8));
+    const v = e.target.value;
+    setTargetSeq(normSeq(v));
+    setRaw(e.nativeEvent.isComposing ? v : normSeq(v));
   };
+  const handleCompositionEnd = (e) => setSeq(normSeq(e.target.value));
 
   const startSimulation = () => {
     if (startedRef.current) return;
@@ -255,7 +263,7 @@ const App = () => {
     setStep('heat');
     setIsStepComplete(false);
     setGraphCycle(3);
-    setTargetSeq('');
+    setSeq('');
     setPhase('intro');
   };
 
@@ -317,7 +325,7 @@ const App = () => {
           <div className="flex justify-center items-center gap-2 sm:gap-3 text-xl font-mono my-5 text-slate-700 dark:text-slate-200">
             <span>5' -</span>
             <input
-              id="seq" type="text" value={targetSeq} onChange={handleInputChange} maxLength={16}
+              id="seq" type="text" value={raw} onChange={handleInputChange} onCompositionEnd={handleCompositionEnd} onBlur={() => setRaw(targetSeq)} maxLength={16}
               onKeyDown={(e) => { if (e.key === 'Enter' && isValid) startSimulation(); }}
               autoComplete="off" autoCapitalize="characters" spellCheck="false" enterKeyHint="go"
               className="border-b-4 border-blue-500 p-2 focus:outline-none uppercase tracking-widest text-center w-36 sm:w-44 text-2xl font-bold bg-blue-50 dark:bg-slate-700 rounded-t-lg placeholder:text-slate-300 dark:placeholder:text-slate-500"
@@ -331,7 +339,7 @@ const App = () => {
             <span className="text-slate-300">·</span>
             <span className="text-slate-500 dark:text-slate-400">예시</span>
             {samples.map((s) => (
-              <button key={s} onClick={() => setTargetSeq(s)} className="px-3 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 font-mono hover:bg-blue-100 dark:hover:bg-slate-600 transition">{s}</button>
+              <button key={s} onClick={() => setSeq(s)} className="px-3 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 font-mono hover:bg-blue-100 dark:hover:bg-slate-600 transition">{s}</button>
             ))}
           </div>
           {targetSeq && (
