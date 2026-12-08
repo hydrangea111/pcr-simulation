@@ -26,7 +26,7 @@ html.dark .backbone { background: #475569; }
 .legend-tile { display: inline-block; width: 14px; height: 14px; border-radius: 5px; animation: none; }
 .legend-tile.primer, .legend-tile.new { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #14b8a6; }
 .legend-tile.new { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #a78bfa; }
-.hbond { position: absolute; display: flex; gap: 3px; width: 8px; justify-content: center; height: 17px; animation: fade .5s ease-out both; }
+.hbond { position: absolute; display: flex; gap: 3px; width: 8px; justify-content: center; height: 20px; animation: fade .5s ease-out both; }
 .hbond i { display: block; width: 2px; height: 100%; border-radius: 2px; background: #94a3b8; opacity: .75; }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }

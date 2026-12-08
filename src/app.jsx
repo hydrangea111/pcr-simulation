@@ -6,6 +6,8 @@ const COMP = { A: 'T', T: 'A', G: 'C', C: 'G' };
 const getComp = (seq) => seq.split('').map((c) => COMP[c] || c).join('');
 
 const CANVAS_W = 640;
+const ROW = 108; // 분자 한 쌍이 차지하는 세로 칸
+const PAIR_GAP = 22; // 위·아래 가닥 사이 간격
 const LEFT_FLANK = 'GTACA';
 const RIGHT_FLANK = 'TGCAT';
 
@@ -373,7 +375,7 @@ const App = () => {
       });
     }
     const molCount = Math.max(0, ...strands.map((s) => s.moleculeIndex)) + 1;
-    const canvasH = Math.max(240, molCount * 80 + 60);
+    const canvasH = Math.max(240, molCount * ROW + 24);
     const stepIdx = STEP_ORDER.indexOf(step);
     const scale = Math.min(1, Math.max(0.68, (vw - 48) / CANVAS_W));
     const tone = { heat: 'from-rose-500/15', denaturation: 'from-rose-500/15', annealing: 'from-sky-400/20', extension: 'from-amber-400/12' }[step];
@@ -432,22 +434,21 @@ const App = () => {
           <div className="mx-auto" style={{ width: `${CANVAS_W * scale}px`, height: `${canvasH * scale}px` }}>
           <div className="relative mx-auto" style={{ width: `${CANVAS_W}px`, height: `${canvasH}px`, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
             {Array.from({ length: molCount }, (_, m) => (
-              <div key={`band_${m}`} className="absolute rounded-2xl bg-white/70 dark:bg-slate-800/60 ring-1 ring-slate-200/70 dark:ring-slate-700/60" style={{ left: 30, width: CANVAS_W - 40, top: m * 80 + 4, height: 76 }} />
+              <div key={`band_${m}`} className="absolute rounded-2xl bg-white/70 dark:bg-slate-800/60 ring-1 ring-slate-200/70 dark:ring-slate-700/60" style={{ left: 36, width: CANVAS_W - 84, top: m * ROW + 4, height: ROW - 10 }} />
             ))}
             {hydrogenBonds.map((bond, i) => (
               <div
                 key={`h_${i}`}
                 className="hbond"
-                style={{ left: `${bond.index * 26 + 89 - 4}px`, top: `${bond.mIdx * 80 + 36}px` }}
+                style={{ left: `${bond.index * 26 + 89 - 4}px`, top: `${bond.mIdx * ROW + 39}px` }}
               >
                 {Array.from({ length: bond.n }, (_, k) => <i key={k} />)}
               </div>
             ))}
 
             {strands.map((strand) => {
-              const gap = step === 'heat' ? 15 : 18;
-              const yBase = strand.moleculeIndex * 80;
-              const yPos = strand.isTop ? yBase + 12 : yBase + 12 + 26 + gap;
+              const yBase = strand.moleculeIndex * ROW;
+              const yPos = strand.isTop ? yBase + 12 : yBase + 12 + 26 + PAIR_GAP;
               const style = { top: `${yPos}px` };
               if (!strand.isTop) {
                 const rightEdgeOffset = (strand.startIndex + (strand.bases || '').length) * 26 + 92;
@@ -509,11 +510,11 @@ const App = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
           <div className="bg-blue-50 dark:bg-blue-950/60 p-4 rounded-2xl border border-blue-200 dark:border-blue-900 text-center">
             <h3 className="text-blue-800 dark:text-blue-300 text-xs font-bold mb-1">전체 DNA 개수</h3>
-            <p className="text-2xl font-mono text-blue-600 dark:text-blue-300 font-bold">2<sup>n</sup> = {totalN.toLocaleString()}</p>
+            <p className="text-2xl tabular-nums text-blue-600 dark:text-blue-300 font-bold">2<sup>n</sup> = {totalN.toLocaleString()}</p>
           </div>
           <div className="bg-red-50 dark:bg-red-950/60 p-4 rounded-2xl border border-red-200 dark:border-red-900 text-center">
             <h3 className="text-red-800 dark:text-red-300 text-xs font-bold mb-1">표적 DNA 개수</h3>
-            <p className="text-2xl font-mono text-red-600 dark:text-red-300 font-bold">2<sup>n</sup> - 2n = {targetN.toLocaleString()}</p>
+            <p className="text-2xl tabular-nums text-red-600 dark:text-red-300 font-bold">2<sup>n</sup> - 2n = {targetN.toLocaleString()}</p>
           </div>
         </div>
         <div className="bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 rounded-2xl p-4 sm:p-6">
@@ -543,7 +544,7 @@ const App = () => {
             </g>
           </svg>
           <div className="max-w-xs mx-auto text-center">
-            <label htmlFor="cyc" className="block text-sm font-bold text-slate-700 dark:text-slate-200 mb-2 font-mono">Cycle 설정: {graphCycle}</label>
+            <label htmlFor="cyc" className="flex items-center justify-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300 mb-3">사이클 수 <span className="min-w-[2.25rem] px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-bold tabular-nums shadow shadow-blue-600/25">{graphCycle}</span></label>
             <input id="cyc" type="range" min="1" max="30" value={graphCycle} onChange={(e) => setGraphCycle(Number(e.target.value))} className="w-full cursor-pointer accent-blue-600" />
           </div>
         </div>
