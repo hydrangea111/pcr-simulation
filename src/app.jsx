@@ -8,12 +8,6 @@ const getComp = (seq) => seq.split('').map((c) => COMP[c] || c).join('');
 const CANVAS_W = 640;
 const LEFT_FLANK = 'GTACA';
 const RIGHT_FLANK = 'TGCAT';
-const BASE_COLORS = {
-  A: 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-300',
-  T: 'bg-yellow-50 text-yellow-600 dark:bg-yellow-950 dark:text-yellow-300',
-  G: 'bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-300',
-  C: 'bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-300',
-};
 
 const PHASES = [
   { id: 'intro', label: '소개' },
@@ -58,6 +52,22 @@ const Stepper = ({ phase }) => {
     </ol>
   );
 };
+
+const DnaStrip = ({ seq = 'GTACATGCATCGGATCC' }) => (
+  <div className="flex justify-center mb-6" aria-hidden="true">
+    <div className="flex">
+      {seq.split('').map((b, i) => (
+        <div key={i} className="flex flex-col items-center" style={{ animationDelay: `${i * 40}ms` }}>
+          <div className={`tile tile-${b}`}>{b}</div>
+          <div className="flex gap-[3px] h-3 my-0.5 items-center">
+            {Array.from({ length: b === 'A' || b === 'T' ? 2 : 3 }, (_, k) => <i key={k} className="block w-[2px] h-full rounded bg-slate-300 dark:bg-slate-500" />)}
+          </div>
+          <div className={`tile tile-${COMP[b]}`}>{COMP[b]}</div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
 
 const Helix = () => (
   <svg viewBox="0 0 64 64" className="w-14 h-14 mx-auto mb-3" aria-hidden="true">
@@ -156,6 +166,7 @@ const App = () => {
     } else if (nextStep === 'denaturation') {
       strandsRef.current = strandsRef.current.map((s) => ({
         ...s,
+        primerLen: null,
         moleculeIndex: s.isTop ? s.moleculeIndex * 2 : s.moleculeIndex * 2 + 1,
       }));
       setStrands([...strandsRef.current]);
@@ -175,13 +186,13 @@ const App = () => {
           const fullExtSeq = extAmount > 0 ? getComp(template.bases.substring(0, extAmount)) + pSeq : pSeq;
           newStrands.push({
             id: `p_${curCycle}_${idx}`, isTop: false, bases: pSeq, startIndex: targetStartIdx,
-            moleculeIndex: template.moleculeIndex, targetBases: fullExtSeq, targetStartIndex: template.startIndex,
+            moleculeIndex: template.moleculeIndex, targetBases: fullExtSeq, targetStartIndex: template.startIndex, primerLen: pSeq.length,
           });
         } else {
           const fullExtSeq = pSeq + getComp(template.bases.substring(from + targetLen));
           newStrands.push({
             id: `p_${curCycle}_${idx}`, isTop: true, bases: pSeq, startIndex: targetStartIdx,
-            moleculeIndex: template.moleculeIndex, targetBases: fullExtSeq, targetStartIndex: targetStartIdx,
+            moleculeIndex: template.moleculeIndex, targetBases: fullExtSeq, targetStartIndex: targetStartIdx, primerLen: pSeq.length,
           });
         }
       });
@@ -247,7 +258,8 @@ const App = () => {
     <div className={`${card} p-5 sm:p-10 w-full max-w-2xl text-center`}>
       <Helix />
       <h1 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 mb-2">PCR 시뮬레이션 학습</h1>
-      <p className="text-slate-500 dark:text-slate-400 mb-7">직접 서열을 정하고 세 번의 사이클을 단계별로 지켜봅니다.</p>
+      <p className="text-slate-500 dark:text-slate-400 mb-5">직접 서열을 정하고 세 번의 사이클을 단계별로 지켜봅니다.</p>
+      <DnaStrip />
       <div className="mb-7 text-left">
         <h2 className="text-lg font-bold text-slate-700 dark:text-slate-200 mb-2">PCR (중합효소 연쇄 반응)이란?</h2>
         <p className="text-slate-700 dark:text-slate-200 leading-relaxed bg-blue-50 dark:bg-slate-700/60 p-5 rounded-2xl text-[17px]">
@@ -352,7 +364,7 @@ const App = () => {
         if (top && bot && top.bases && bot.bases) {
           const start = Math.max(top.startIndex, bot.startIndex);
           const end = Math.min(top.startIndex + top.bases.length, bot.startIndex + bot.bases.length);
-          for (let j = start; j < end; j++) hydrogenBonds.push({ mIdx, index: j });
+          for (let j = start; j < end; j++) hydrogenBonds.push({ mIdx, index: j, n: top.bases[j - top.startIndex] === 'A' || top.bases[j - top.startIndex] === 'T' ? 2 : 3 });
         }
       });
     }
@@ -360,60 +372,72 @@ const App = () => {
     const canvasH = Math.max(240, molCount * 80 + 60);
     const stepIdx = STEP_ORDER.indexOf(step);
     const scale = Math.min(1, Math.max(0.68, (vw - 48) / CANVAS_W));
+    const tone = { heat: 'from-rose-500/15', denaturation: 'from-rose-500/15', annealing: 'from-sky-400/20', extension: 'from-amber-400/12' }[step];
+    const gaugePct = Math.max(0, Math.min(100, ((temp - 25) / (94 - 25)) * 100));
+    const chip = 'rounded-2xl bg-white/10 ring-1 ring-white/15 backdrop-blur px-3 sm:px-4 py-1.5 text-center flex-1 sm:flex-none sm:min-w-[88px]';
 
     return (
       <div className={`${card} w-full max-w-5xl flex flex-col h-[92vh] h-[92dvh] overflow-hidden`}>
-        <div className="bg-blue-900 text-white p-4 sm:px-6 z-20">
-          <div className="flex flex-wrap justify-between items-center gap-2 sm:gap-3">
-            <div className="sm:min-w-[200px]">
-              <h2 className="text-2xl font-bold">{stepInfo.name} <span className="text-sm text-blue-300 font-normal">({stepInfo.eng})</span></h2>
-              <p className="text-xs text-blue-100 mt-0.5">{stepInfo.desc}</p>
+        <div className={`relative bg-gradient-to-br from-slate-900 via-blue-950 to-blue-900 text-white p-4 sm:px-6 z-20`}>
+          <div className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${tone} to-transparent transition-all duration-700`} />
+          <div className="relative flex flex-wrap justify-between items-center gap-2 sm:gap-3">
+            <div className="sm:min-w-[220px]">
+              <p className="text-[11px] font-semibold tracking-widest text-blue-300 uppercase">Cycle {cycle} · Step {stepIdx + 1}</p>
+              <h2 className="text-2xl font-extrabold leading-tight">{stepInfo.name} <span className="text-sm text-blue-300 font-medium">{stepInfo.eng}</span></h2>
+              <p className="text-xs text-blue-100/90 mt-0.5">{stepInfo.desc}</p>
             </div>
-            <div className="flex gap-2 sm:gap-2.5 items-center w-full sm:w-auto">
-              <div className="text-center bg-red-950 px-3 sm:px-4 py-1 rounded-xl border border-red-800 sm:min-w-[84px] flex-1 sm:flex-none">
-                <p className="text-[10px] text-red-300 uppercase font-bold tracking-tighter">Temp</p>
-                <p className="text-xl sm:text-2xl font-mono font-bold tabular-nums">{temp}°C</p>
+            <div className="flex gap-2 sm:gap-2.5 items-stretch w-full sm:w-auto">
+              <div className={chip}>
+                <p className="text-[10px] text-rose-200 uppercase font-bold tracking-wider">Temp</p>
+                <p className="text-xl sm:text-2xl font-mono font-bold tabular-nums leading-tight">{temp}°C</p>
+                <div className="h-1 rounded-full bg-white/15 mt-1 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-sky-300 via-amber-300 to-rose-400" style={{ width: `${gaugePct}%` }} /></div>
               </div>
-              <div className="bg-slate-800 px-3 sm:px-4 py-1 rounded-xl border border-slate-700 sm:min-w-[84px] text-center flex-1 sm:flex-none">
-                <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-tighter">Timer</p>
-                <p className="text-xl sm:text-2xl font-mono font-bold text-yellow-400 tabular-nums">{timer !== null ? `${timer}s` : '--s'}</p>
+              <div className={chip}>
+                <p className="text-[10px] text-amber-200 uppercase font-bold tracking-wider">Timer</p>
+                <p className="text-xl sm:text-2xl font-mono font-bold text-amber-300 tabular-nums leading-tight">{timer !== null ? `${timer}s` : '--s'}</p>
               </div>
-              <div className="bg-blue-800 px-3 sm:px-4 py-1 rounded-xl border border-blue-700 text-center flex-1 sm:flex-none">
-                <p className="text-[10px] text-blue-300 uppercase font-bold tracking-tighter">Cycle</p>
-                <p className="text-xl sm:text-2xl font-mono font-bold tabular-nums">{cycle}/3</p>
+              <div className={chip}>
+                <p className="text-[10px] text-blue-200 uppercase font-bold tracking-wider">Cycle</p>
+                <p className="text-xl sm:text-2xl font-mono font-bold tabular-nums leading-tight">{cycle}<span className="text-blue-300">/3</span></p>
               </div>
               <button
                 disabled={!isStepComplete} onClick={handleNextStep}
-                className={`px-5 sm:px-6 py-2.5 rounded-full whitespace-nowrap font-bold shadow-lg transition-all ${isStepComplete ? 'bg-yellow-400 text-blue-900 hover:bg-yellow-300 active:scale-95' : 'bg-slate-600 text-slate-400 cursor-not-allowed'}`}
+                className={`px-5 sm:px-6 rounded-2xl whitespace-nowrap font-bold shadow-lg transition-all ${isStepComplete ? 'bg-amber-400 text-slate-900 hover:bg-amber-300 active:scale-95 shadow-amber-500/30' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}
               >
-                {isStepComplete ? (step === 'extension' && cycle === 3 ? '결과 확인' : '다음') : '진행 중'}
+                {isStepComplete ? (step === 'extension' && cycle === 3 ? '결과 확인' : '다음 ▸') : '진행 중'}
               </button>
             </div>
           </div>
-          <div className="flex gap-1.5 mt-3" aria-label="사이클 내 단계">
+          <div className="relative flex gap-1.5 mt-3" aria-label="사이클 내 단계">
             {STEP_ORDER.map((k, i) => (
-              <div key={k} className={`flex-1 text-center text-[11px] py-1 rounded-full transition ${i === stepIdx ? 'bg-yellow-400 text-blue-900 font-bold' : i < stepIdx ? 'bg-blue-700 text-blue-100' : 'bg-blue-800/60 text-blue-300'}`}>
-                {STEP_INFO[k].name}
+              <div key={k} className={`flex-1 flex items-center justify-center gap-1.5 text-[11px] py-1 rounded-full transition ${i === stepIdx ? 'bg-white text-blue-900 font-bold shadow' : i < stepIdx ? 'bg-white/20 text-white' : 'bg-white/5 text-blue-300'}`}>
+                <span className={`w-4 h-4 rounded-full text-[9px] leading-4 text-center font-bold ${i === stepIdx ? 'bg-blue-600 text-white' : 'bg-white/15'}`}>{i < stepIdx ? '✓' : i + 1}</span>{STEP_INFO[k].name}
               </div>
             ))}
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 z-10">
+          {['A', 'T', 'G', 'C'].map((b) => (<span key={b} className="flex items-center gap-1"><i className={`legend-tile tile-${b}`} />{b}</span>))}
+          <span className="flex items-center gap-1"><i className="legend-tile tile-A primer" />프라이머</span>
+          <span className="flex items-center gap-1"><i className="legend-tile tile-A new" />새로 합성된 가닥</span>
+          <span>수소 결합: A–T 2개 · G–C 3개</span>
+        </div>
+
         <div className="flex-1 overflow-auto relative bg-slate-100 dark:bg-slate-900 p-3 sm:p-8">
           <div className="mx-auto" style={{ width: `${CANVAS_W * scale}px`, height: `${canvasH * scale}px` }}>
           <div className="relative mx-auto" style={{ width: `${CANVAS_W}px`, height: `${canvasH}px`, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+            {Array.from({ length: molCount }, (_, m) => (
+              <div key={`band_${m}`} className="absolute rounded-2xl bg-white/70 dark:bg-slate-800/60 ring-1 ring-slate-200/70 dark:ring-slate-700/60" style={{ left: 30, width: CANVAS_W - 40, top: m * 80 + 4, height: 76 }} />
+            ))}
             {hydrogenBonds.map((bond, i) => (
               <div
                 key={`h_${i}`}
-                className="absolute border-l-2 border-dashed border-gray-400 z-0"
-                style={{
-                  left: `${bond.index * 26 + 89}px`,
-                  top: `${bond.mIdx * 80 + 38}px`,
-                  height: '19px',
-                  opacity: 0.5,
-                  transition: 'opacity 0.5s ease-in',
-                }}
-              />
+                className="hbond"
+                style={{ left: `${bond.index * 26 + 89 - 4}px`, top: `${bond.mIdx * 80 + 36}px` }}
+              >
+                {Array.from({ length: bond.n }, (_, k) => <i key={k} />)}
+              </div>
             ))}
 
             {strands.map((strand) => {
@@ -427,15 +451,26 @@ const App = () => {
               } else {
                 style.left = `${strand.startIndex * 26 + 60}px`;
               }
+              const len = (strand.bases || '').length;
               return (
                 <div key={strand.id} className="strand-container strand-transition" style={style}>
-                  <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400 mr-1">{strand.isTop ? "5'" : "3'"}</span>
-                  <div className="flex bg-white dark:bg-slate-800 shadow border border-gray-300 dark:border-slate-600 rounded-sm overflow-hidden min-h-[26px]">
-                    {(strand.bases || '').split('').map((base, idx) => (
-                      <div key={idx} className={`base-box flex items-center justify-center border-x border-gray-200 dark:border-slate-700 text-xs font-bold ${BASE_COLORS[base]}`}>{base}</div>
-                    ))}
+                  <span className="end-label">{strand.isTop ? "5'" : "3'"}</span>
+                  <div className="relative flex">
+                    <span className="backbone" />
+                    {(strand.bases || '').split('').map((base, idx) => {
+                      let kind = '';
+                      if (strand.primerLen) {
+                        const isPrimer = strand.isTop ? idx < strand.primerLen : idx >= len - strand.primerLen;
+                        kind = isPrimer ? 'primer' : 'new';
+                      }
+                      return (
+                        <div key={strand.startIndex + idx} className="base-box flex items-center justify-center">
+                          <div className={`tile tile-${base} ${kind}`}>{base}</div>
+                        </div>
+                      );
+                    })}
                   </div>
-                  <span className="text-[10px] font-bold text-gray-500 dark:text-slate-400 ml-1">{strand.isTop ? "3'" : "5'"}</span>
+                  <span className="end-label">{strand.isTop ? "3'" : "5'"}</span>
                 </div>
               );
             })}
