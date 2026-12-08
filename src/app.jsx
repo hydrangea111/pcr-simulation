@@ -5,6 +5,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const COMP = { A: 'T', T: 'A', G: 'C', C: 'G' };
 const getComp = (seq) => seq.split('').map((c) => COMP[c] || c).join('');
 
+const CANVAS_W = 640;
 const LEFT_FLANK = 'GTACA';
 const RIGHT_FLANK = 'TGCAT';
 const BASE_COLORS = {
@@ -83,6 +84,12 @@ const App = () => {
     } catch (e) {}
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
+  const [vw, setVw] = useState(window.innerWidth);
+  useEffect(() => {
+    const f = () => setVw(window.innerWidth);
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
   const strandsRef = useRef([]);
   const tempRef = useRef(25);
   const startedRef = useRef(false);
@@ -237,7 +244,7 @@ const App = () => {
   };
 
   const renderIntro = () => (
-    <div className={`${card} p-8 sm:p-10 w-full max-w-2xl text-center`}>
+    <div className={`${card} p-5 sm:p-10 w-full max-w-2xl text-center`}>
       <Helix />
       <h1 className="text-3xl font-extrabold text-slate-800 dark:text-slate-100 mb-2">PCR 시뮬레이션 학습</h1>
       <p className="text-slate-500 dark:text-slate-400 mb-7">직접 서열을 정하고 세 번의 사이클을 단계별로 지켜봅니다.</p>
@@ -264,7 +271,7 @@ const App = () => {
   ];
 
   const renderMaterials = () => (
-    <div className={`${card} p-8 sm:p-10 w-full max-w-2xl`}>
+    <div className={`${card} p-5 sm:p-10 w-full max-w-2xl`}>
       <h1 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 mb-6 text-center">PCR에 필요한 재료</h1>
       <div className="space-y-3 mb-7">
         {materials.map((m) => (
@@ -286,17 +293,17 @@ const App = () => {
     const isValid = targetSeq.length >= 4 && targetSeq.length <= 8;
     const samples = ['ATGC', 'GATTACA', 'CGTACGTA'];
     return (
-      <div className={`${card} p-8 sm:p-10 w-full max-w-2xl`}>
+      <div className={`${card} p-5 sm:p-10 w-full max-w-2xl`}>
         <h1 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 mb-6 text-center">목표 서열 입력</h1>
         <div className="mb-6 text-center">
           <label htmlFor="seq" className="block text-slate-700 dark:text-slate-200 font-bold mb-3">증폭할 서열 (4~8bp)</label>
-          <div className="flex justify-center items-center gap-3 text-xl font-mono my-5 text-slate-700 dark:text-slate-200">
+          <div className="flex justify-center items-center gap-2 sm:gap-3 text-xl font-mono my-5 text-slate-700 dark:text-slate-200">
             <span>5' -</span>
             <input
               id="seq" type="text" value={targetSeq} onChange={handleInputChange} maxLength={8}
               onKeyDown={(e) => { if (e.key === 'Enter' && isValid) startSimulation(); }}
-              autoComplete="off" spellCheck="false" autoFocus
-              className="border-b-4 border-blue-500 p-2 focus:outline-none uppercase tracking-widest text-center w-44 text-2xl font-bold bg-blue-50 dark:bg-slate-700 rounded-t-lg placeholder:text-slate-300 dark:placeholder:text-slate-500"
+              autoComplete="off" autoCapitalize="characters" spellCheck="false" enterKeyHint="go"
+              className="border-b-4 border-blue-500 p-2 focus:outline-none uppercase tracking-widest text-center w-36 sm:w-44 text-2xl font-bold bg-blue-50 dark:bg-slate-700 rounded-t-lg placeholder:text-slate-300 dark:placeholder:text-slate-500"
               placeholder="ATGC"
             />
             <span>- 3'</span>
@@ -352,31 +359,32 @@ const App = () => {
     const molCount = Math.max(0, ...strands.map((s) => s.moleculeIndex)) + 1;
     const canvasH = Math.max(240, molCount * 80 + 60);
     const stepIdx = STEP_ORDER.indexOf(step);
+    const scale = Math.min(1, Math.max(0.68, (vw - 48) / CANVAS_W));
 
     return (
-      <div className={`${card} w-full max-w-5xl flex flex-col h-[92vh] overflow-hidden`}>
+      <div className={`${card} w-full max-w-5xl flex flex-col h-[92vh] h-[92dvh] overflow-hidden`}>
         <div className="bg-blue-900 text-white p-4 sm:px-6 z-20">
-          <div className="flex flex-wrap justify-between items-center gap-3">
-            <div className="min-w-[200px]">
+          <div className="flex flex-wrap justify-between items-center gap-2 sm:gap-3">
+            <div className="sm:min-w-[200px]">
               <h2 className="text-2xl font-bold">{stepInfo.name} <span className="text-sm text-blue-300 font-normal">({stepInfo.eng})</span></h2>
               <p className="text-xs text-blue-100 mt-0.5">{stepInfo.desc}</p>
             </div>
-            <div className="flex flex-wrap gap-2.5 items-center">
-              <div className="text-center bg-red-950 px-4 py-1 rounded-xl border border-red-800 min-w-[84px]">
+            <div className="flex gap-2 sm:gap-2.5 items-center w-full sm:w-auto">
+              <div className="text-center bg-red-950 px-3 sm:px-4 py-1 rounded-xl border border-red-800 sm:min-w-[84px] flex-1 sm:flex-none">
                 <p className="text-[10px] text-red-300 uppercase font-bold tracking-tighter">Temp</p>
-                <p className="text-2xl font-mono font-bold tabular-nums">{temp}°C</p>
+                <p className="text-xl sm:text-2xl font-mono font-bold tabular-nums">{temp}°C</p>
               </div>
-              <div className="bg-slate-800 px-4 py-1 rounded-xl border border-slate-700 min-w-[84px] text-center">
+              <div className="bg-slate-800 px-3 sm:px-4 py-1 rounded-xl border border-slate-700 sm:min-w-[84px] text-center flex-1 sm:flex-none">
                 <p className="text-[10px] text-yellow-500 uppercase font-bold tracking-tighter">Timer</p>
-                <p className="text-2xl font-mono font-bold text-yellow-400 tabular-nums">{timer !== null ? `${timer}s` : '--s'}</p>
+                <p className="text-xl sm:text-2xl font-mono font-bold text-yellow-400 tabular-nums">{timer !== null ? `${timer}s` : '--s'}</p>
               </div>
-              <div className="bg-blue-800 px-4 py-1 rounded-xl border border-blue-700 text-center">
+              <div className="bg-blue-800 px-3 sm:px-4 py-1 rounded-xl border border-blue-700 text-center flex-1 sm:flex-none">
                 <p className="text-[10px] text-blue-300 uppercase font-bold tracking-tighter">Cycle</p>
-                <p className="text-2xl font-mono font-bold tabular-nums">{cycle}/3</p>
+                <p className="text-xl sm:text-2xl font-mono font-bold tabular-nums">{cycle}/3</p>
               </div>
               <button
                 disabled={!isStepComplete} onClick={handleNextStep}
-                className={`px-6 py-2.5 rounded-full font-bold shadow-lg transition-all ${isStepComplete ? 'bg-yellow-400 text-blue-900 hover:bg-yellow-300 active:scale-95' : 'bg-slate-600 text-slate-400 cursor-not-allowed'}`}
+                className={`px-5 sm:px-6 py-2.5 rounded-full whitespace-nowrap font-bold shadow-lg transition-all ${isStepComplete ? 'bg-yellow-400 text-blue-900 hover:bg-yellow-300 active:scale-95' : 'bg-slate-600 text-slate-400 cursor-not-allowed'}`}
               >
                 {isStepComplete ? (step === 'extension' && cycle === 3 ? '결과 확인' : '다음') : '진행 중'}
               </button>
@@ -391,8 +399,9 @@ const App = () => {
           </div>
         </div>
 
-        <div className="flex-1 overflow-auto relative bg-slate-100 dark:bg-slate-900 p-8">
-          <div className="relative mx-auto" style={{ width: '1200px', height: `${canvasH}px` }}>
+        <div className="flex-1 overflow-auto relative bg-slate-100 dark:bg-slate-900 p-3 sm:p-8">
+          <div className="mx-auto" style={{ width: `${CANVAS_W * scale}px`, height: `${canvasH * scale}px` }}>
+          <div className="relative mx-auto" style={{ width: `${CANVAS_W}px`, height: `${canvasH}px`, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
             {hydrogenBonds.map((bond, i) => (
               <div
                 key={`h_${i}`}
@@ -414,7 +423,7 @@ const App = () => {
               const style = { top: `${yPos}px` };
               if (!strand.isTop) {
                 const rightEdgeOffset = (strand.startIndex + (strand.bases || '').length) * 26 + 92;
-                style.right = `${1200 - rightEdgeOffset}px`;
+                style.right = `${CANVAS_W - rightEdgeOffset}px`;
               } else {
                 style.left = `${strand.startIndex * 26 + 60}px`;
               }
@@ -430,6 +439,7 @@ const App = () => {
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       </div>
