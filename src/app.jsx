@@ -127,7 +127,10 @@ const App = () => {
   };
 
   const handleInputChange = (e) => {
-    setTargetSeq(e.target.value.replace(/[^ATGCatgc]/g, '').toUpperCase().slice(0, 8));
+    // 한글 자판 상태에서도 입력되도록 ㅁ→A, ㅅ→T, ㅎ→G, ㅊ→C 로 바꾼다
+    const KO = { 'ㅁ': 'A', 'ㅅ': 'T', 'ㅎ': 'G', 'ㅊ': 'C' };
+    const v = e.target.value.replace(/[ㅁㅅㅎㅊ]/g, (c) => KO[c]);
+    setTargetSeq(v.replace(/[^ATGCatgc]/g, '').toUpperCase().slice(0, 8));
   };
 
   const startSimulation = () => {
@@ -312,7 +315,7 @@ const App = () => {
           <div className="flex justify-center items-center gap-2 sm:gap-3 text-xl font-mono my-5 text-slate-700 dark:text-slate-200">
             <span>5' -</span>
             <input
-              id="seq" type="text" value={targetSeq} onChange={handleInputChange} maxLength={8}
+              id="seq" type="text" value={targetSeq} onChange={handleInputChange} maxLength={16}
               onKeyDown={(e) => { if (e.key === 'Enter' && isValid) startSimulation(); }}
               autoComplete="off" autoCapitalize="characters" spellCheck="false" enterKeyHint="go"
               className="border-b-4 border-blue-500 p-2 focus:outline-none uppercase tracking-widest text-center w-36 sm:w-44 text-2xl font-bold bg-blue-50 dark:bg-slate-700 rounded-t-lg placeholder:text-slate-300 dark:placeholder:text-slate-500"
@@ -320,6 +323,7 @@ const App = () => {
             />
             <span>- 3'</span>
           </div>
+          <p className="text-xs text-slate-400 -mt-2 mb-3">한글 자판으로 ㅁ ㅅ ㅎ ㅊ 를 쳐도 A T G C 로 입력됩니다.</p>
           <div className="flex justify-center items-center gap-2 text-sm flex-wrap">
             <span className={`font-mono ${isValid ? 'text-green-600' : 'text-slate-400'}`}>{targetSeq.length} / 8</span>
             <span className="text-slate-300">·</span>
