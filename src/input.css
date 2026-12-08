@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: Pretendard, 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  background: linear-gradient(160deg, #eff6ff 0%, #f1f5f9 55%, #e2e8f0 100%);
+  background-attachment: fixed;
+  color: #1e293b;
+}
+html.dark body { background: linear-gradient(160deg, #0f172a 0%, #111c33 100%); background-attachment: fixed; color: #e2e8f0; }
+.strand-transition { transition: all 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.base-box { width: 26px; height: 26px; flex-shrink: 0; }
+.strand-container { display: flex; align-items: center; position: absolute; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .strand-transition { transition: none; } }
